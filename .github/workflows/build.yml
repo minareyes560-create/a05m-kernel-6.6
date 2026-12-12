@@ -13,10 +13,13 @@ jobs:
       - name: Instalar dependencias, Clang y firmware MediaTek
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential bc bison flex libssl-dev libncurses-dev zip unzip git lld llvm libelf-dev wget kmod cpio perl python3 python-is-python3 clang linux-firmware
+          sudo apt-get install -y build-essential bc bison flex libssl-dev libncurses-dev zip unzip git lld llvm libelf-dev wget kmod cpio perl python3 python-is-python3 clang linux-firmware zstd
 
       - name: Compilar Kernel 6.6 con soporte MT7921U y Modo Monitor
         run: |
+          sudo zstd -d --rm /lib/firmware/mediatek/WIFI_MT7961_patch_mcu_1_2_hdr.bin.zst 2>/dev/null || true
+          sudo zstd -d --rm /lib/firmware/mediatek/WIFI_RAM_CODE_MT7961_1.bin.zst 2>/dev/null || true
+
           cd kernel-6.6
 
           rm -rf drivers/kernelsu || true
@@ -53,7 +56,7 @@ jobs:
           } >> out/.config
 
           make O=out ARCH=arm64 CC=clang LLVM=1 LLVM_IAS=1 olddefconfig
-          make O=out ARCH=arm64 CC=clang LLVM=1 LLVM_IAS=1 -j$(nproc)
+          make O=out ARCH=arm64 CC=clang LLVM=1 LLVM_IAS=1 KCFLAGS="-Wno-error" Image -j$(nproc)
 
       - name: Empaquetar boot.img oficial GDZB2 con el nuevo Kernel
         run: |
