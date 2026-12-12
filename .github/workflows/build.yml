@@ -58,36 +58,17 @@ jobs:
           make O=out ARCH=arm64 CC=clang LLVM=1 LLVM_IAS=1 olddefconfig
           make O=out ARCH=arm64 CC=clang LLVM=1 LLVM_IAS=1 KCFLAGS="-Wno-error" Image -j$(nproc)
 
-      - name: Empaquetar boot.img oficial GDZB2 con el nuevo Kernel
+      - name: Preparar archivo Image compilado
         run: |
           KERNEL_IMAGE=$(find "$GITHUB_WORKSPACE" -name "Image" -not -path "*/AnyKernel3/*" | head -n 1)
           if [ -z "$KERNEL_IMAGE" ]; then
             echo "Error: No se encontró el archivo Image compilado."
             exit 1
           fi
+          cp "$KERNEL_IMAGE" "$GITHUB_WORKSPACE/Image-A05-MT7921U"
 
-          ANYKERNEL_DIR=$(find "$GITHUB_WORKSPACE" -type d -name "AnyKernel3" | head -n 1)
-          if [ ! -f "$ANYKERNEL_DIR/boot.img" ]; then
-            echo "Error: No se encontró boot.img en $ANYKERNEL_DIR."
-            exit 1
-          fi
-
-          mkdir -p "$GITHUB_WORKSPACE/boot_build"
-          cd "$GITHUB_WORKSPACE/boot_build"
-
-          BASE="https://github.com"
-          REPO="/topjohnwu/Magisk/releases/download/v28.1/Magisk-v28.1.apk"
-          wget -q "${BASE}${REPO}" -O magisk.apk
-          unzip -p magisk.apk lib/x86_64/libmagiskboot.so > magiskboot
-          chmod +x ./magiskboot
-
-          cp "$ANYKERNEL_DIR/boot.img" ./boot.img
-          ./magiskboot unpack boot.img
-          cp -f "$KERNEL_IMAGE" ./kernel
-          ./magiskboot repack boot.img "$GITHUB_WORKSPACE/boot-A05-MT7921U.img"
-
-      - name: Subir Artifact (boot-A05-MT7921U.img)
+      - name: Subir Artifact (Kernel Image listo)
         uses: actions/upload-artifact@v4
         with:
-          name: boot-A05-MT7921U
-          path: boot-A05-MT7921U.img
+          name: Image-A05-MT7921U
+          path: Image-A05-MT7921U
