@@ -1,4 +1,4 @@
-name: Compilar Kernel Samsung A05 (MT7921U + Firmware)
+name: Compilar Kernel Samsung A05 (Config Fabrica + MT7921U)
 
 on:
   workflow_dispatch:
@@ -15,7 +15,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential bc bison flex libssl-dev libncurses-dev zip unzip git lld llvm libelf-dev wget kmod cpio perl python3 python-is-python3 clang linux-firmware zstd
 
-      - name: Compilar Kernel 6.6 con firma GDZB2 y MT7921U
+      - name: Compilar Kernel 6.6 con Config de Fabrica y MT7921U
         run: |
           sudo zstd -d --rm /lib/firmware/mediatek/WIFI_MT7961_patch_mcu_1_2_hdr.bin.zst 2>/dev/null || true
           sudo zstd -d --rm /lib/firmware/mediatek/WIFI_RAM_CODE_MT7961_1.bin.zst 2>/dev/null || true
@@ -33,27 +33,21 @@ jobs:
 
           touch .scmversion
 
-          make O=out ARCH=arm64 CC=clang LLVM=1 LLVM_IAS=1 gki_defconfig
+          # Copiar la configuración exacta extraída de tu teléfono
+          cp "$GITHUB_WORKSPACE/config_fabrica" out/.config
 
+          # Limpiar claves privadas de Samsung e inyectar soporte MT7921U + Firmware
           {
             echo "CONFIG_LOCALVERSION=\"-android15-8-abA055MUBUGDZB2-4k\""
             echo "CONFIG_LOCALVERSION_AUTO=n"
             echo "CONFIG_MODVERSIONS=n"
-            echo "CONFIG_NET=y"
-            echo "CONFIG_WIRELESS=y"
-            echo "CONFIG_NETDEVICES=y"
-            echo "CONFIG_WLAN=y"
-            echo "CONFIG_CFG80211=y"
+            echo "CONFIG_SYSTEM_TRUSTED_KEYS=\"\""
+            echo "CONFIG_SYSTEM_REVOCATION_KEYS=\"\""
+            echo "CONFIG_MODULE_SIG_KEY=\"\""
             echo "CONFIG_CFG80211_WEXT=y"
-            echo "CONFIG_MAC80211=y"
-            echo "CONFIG_USB=y"
-            echo "CONFIG_USB_SUPPORT=y"
             echo "CONFIG_FW_LOADER=y"
             echo "CONFIG_EXTRA_FIRMWARE=\"mediatek/WIFI_MT7961_patch_mcu_1_2_hdr.bin mediatek/WIFI_RAM_CODE_MT7961_1.bin\""
             echo "CONFIG_EXTRA_FIRMWARE_DIR=\"/lib/firmware\""
-            echo "CONFIG_CRYPTO_HASH=y"
-            echo "CONFIG_CRYPTO_SHA1=y"
-            echo "CONFIG_CRYPTO_AES=y"
             echo "CONFIG_MT76_CORE=y"
             echo "CONFIG_MT76_USB=y"
             echo "CONFIG_MT7921_COMMON=y"
@@ -61,19 +55,19 @@ jobs:
           } >> out/.config
 
           make O=out ARCH=arm64 CC=clang LLVM=1 LLVM_IAS=1 olddefconfig
-          make O=out ARCH=arm64 CC=clang LLVM=1 LLVM_IAS=1 KCFLAGS="-Wno-error" Image -j$(nproc)
+          make O=out ARCH=arm64 CC=clang LLVM=1 LLVM_IAS=1 KCFLAGS="-Wno-error" Image.gz -j$(nproc)
 
-      - name: Preparar archivo Image compilado
+      - name: Preparar archivo Image.gz compilado
         run: |
-          KERNEL_IMAGE=$(find "$GITHUB_WORKSPACE" -name "Image" -not -path "*/AnyKernel3/*" | head -n 1)
+          KERNEL_IMAGE=$(find "$GITHUB_WORKSPACE" -name "Image.gz" -not -path "*/AnyKernel3/*" | head -n 1)
           if [ -z "$KERNEL_IMAGE" ]; then
-            echo "Error: No se encontró el archivo Image compilado."
+            echo "Error: No se encontró el archivo Image.gz compilado."
             exit 1
           fi
-          cp "$KERNEL_IMAGE" "$GITHUB_WORKSPACE/Image-A05-MT7921U"
+          cp "$KERNEL_IMAGE" "$GITHUB_WORKSPACE/Image-A05-MT7921U.gz"
 
-      - name: Subir Artifact (Kernel Image listo)
+      - name: Subir Artifact (Kernel Image.gz listo)
         uses: actions/upload-artifact@v4
         with:
-          name: Image-A05-MT7921U
-          path: Image-A05-MT7921U
+          name: Image-A05-MT7921U-gz
+          path: Image-A05-MT7921U.gz
