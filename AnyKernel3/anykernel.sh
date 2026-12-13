@@ -14,7 +14,7 @@ supported.versions=
 supported.patchlevels=
 '; }
 
-# Configuración de partición para Samsung A05
+# Configuración de partición para Samsung A05 (confirmada mmcblk0p35)
 block=/dev/block/mmcblk0p35;
 is_slot_device=0;
 ramdisk_compression=auto;
@@ -26,17 +26,11 @@ patch_vbmeta_flag=0;
 # Inicio del proceso de instalación seguro
 ui_print "Iniciando instalación del Kernel Personalizado para Samsung A05...";
 
-# Verificar si el boot.img base está presente en el paquete ZIP
-if [ -f "$home/boot.img" ]; then
-  ui_print "Descomprimiendo el ramdisk y preparando la imagen...";
-  unpack_boot;
-else
-  ui_print "Error crítico: No se encontró el archivo boot.img en el paquete.";
-  exit 1;
-fi
+# Extraer el boot actual desde mmcblk0p35 y conservar cabecera v4
+dump_boot;
 
-# Escribir el nuevo kernel integrado con el ramdisk del dispositivo
-ui_print "Flashando el nuevo kernel en la partición de arranque...";
+# Escribir el nuevo kernel en la partición de arranque
+ui_print "Flasheando el nuevo kernel en mmcblk0p35...";
 write_boot;
 
 ui_print "¡Instalación completada con éxito!";
