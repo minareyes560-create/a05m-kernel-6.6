@@ -1,3 +1,6 @@
+# AnyKernel3 Ramdisk Mod Script
+# osm0sis @ xda-developers
+
 # Definición de propiedades para AnyKernel3
 properties() { '
 kernel.string=Kernel Personalizado A05 - Eros Tool
@@ -15,7 +18,7 @@ supported.patchlevels=
 '; }
 
 # Configuración de partición para Samsung A05 (confirmada mmcblk0p35)
-dd if=/ruta/a/tu/boot_original.img of=/dev/block/mmcblk0p35
+block=/dev/block/mmcblk0p35;
 is_slot_device=0;
 ramdisk_compression=auto;
 patch_vbmeta_flag=0;
@@ -26,11 +29,11 @@ patch_vbmeta_flag=0;
 # Inicio del proceso de instalación seguro
 ui_print "Iniciando instalación del Kernel Personalizado para Samsung A05...";
 
-# Extraer el boot actual desde mmcblk0p35 y conservar cabecera v4
-dump_boot;
+# Extraer solo el kernel sin intentar desempaquetar ramdisk (Header v4)
+split_boot;
 
 # Escribir el nuevo kernel en la partición de arranque
 ui_print "Flasheando el nuevo kernel en mmcblk0p35...";
-write_boot;
+flash_boot;
 
 ui_print "¡Instalación completada con éxito!";
