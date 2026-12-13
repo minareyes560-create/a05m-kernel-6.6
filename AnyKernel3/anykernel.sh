@@ -15,7 +15,7 @@ supported.patchlevels=
 '; }
 
 # Configuración de partición para Samsung A05 (confirmada mmcblk0p35)
-block=/dev/block/mmcblk0p35;
+dd if=/ruta/a/tu/boot_original.img of=/dev/block/mmcblk0p35
 is_slot_device=0;
 ramdisk_compression=auto;
 patch_vbmeta_flag=0;
