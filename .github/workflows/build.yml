@@ -1,4 +1,4 @@
-name: Compilar Kernel Samsung A05 (Config Fabrica + MT7921U)
+name: Compilar Kernel Samsung A05 (Solo Config Fabrica)
 
 on:
   workflow_dispatch:
@@ -10,16 +10,13 @@ jobs:
       - name: Clonar repositorio
         uses: actions/checkout@v4
 
-      - name: Instalar dependencias, Clang y firmware MediaTek
+      - name: Instalar dependencias y Clang
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential bc bison flex libssl-dev libncurses-dev zip unzip git lld llvm libelf-dev wget kmod cpio perl python3 python-is-python3 clang linux-firmware zstd
+          sudo apt-get install -y build-essential bc bison flex libssl-dev libncurses-dev zip unzip git lld llvm libelf-dev wget kmod cpio perl python3 python-is-python3 clang
 
-      - name: Compilar Kernel 6.6 con Config de Fabrica y MT7921U
+      - name: Compilar Kernel 6.6 (Configuracion de Fabrica Limpia)
         run: |
-          sudo zstd -d --rm /lib/firmware/mediatek/WIFI_MT7961_patch_mcu_1_2_hdr.bin.zst 2>/dev/null || true
-          sudo zstd -d --rm /lib/firmware/mediatek/WIFI_RAM_CODE_MT7961_1.bin.zst 2>/dev/null || true
-
           cd kernel-6.6
 
           rm -rf drivers/kernelsu || true
@@ -36,7 +33,7 @@ jobs:
           # Copiar la configuración exacta extraída de tu teléfono
           cp "$GITHUB_WORKSPACE/config_fabrica" out/.config
 
-          # Limpiar claves privadas de Samsung e inyectar soporte MT7921U + Firmware
+          # Limpiar claves privadas de Samsung y mantener versión exacta
           {
             echo "CONFIG_LOCALVERSION=\"-android15-8-abA055MUBUGDZB2-4k\""
             echo "CONFIG_LOCALVERSION_AUTO=n"
@@ -44,14 +41,6 @@ jobs:
             echo "CONFIG_SYSTEM_TRUSTED_KEYS=\"\""
             echo "CONFIG_SYSTEM_REVOCATION_KEYS=\"\""
             echo "CONFIG_MODULE_SIG_KEY=\"\""
-            echo "CONFIG_CFG80211_WEXT=y"
-            echo "CONFIG_FW_LOADER=y"
-            echo "CONFIG_EXTRA_FIRMWARE=\"mediatek/WIFI_MT7961_patch_mcu_1_2_hdr.bin mediatek/WIFI_RAM_CODE_MT7961_1.bin\""
-            echo "CONFIG_EXTRA_FIRMWARE_DIR=\"/lib/firmware\""
-            echo "CONFIG_MT76_CORE=y"
-            echo "CONFIG_MT76_USB=y"
-            echo "CONFIG_MT7921_COMMON=y"
-            echo "CONFIG_MT7921U=y"
           } >> out/.config
 
           make O=out ARCH=arm64 CC=clang LLVM=1 LLVM_IAS=1 olddefconfig
@@ -64,10 +53,10 @@ jobs:
             echo "Error: No se encontró el archivo Image.gz compilado."
             exit 1
           fi
-          cp "$KERNEL_IMAGE" "$GITHUB_WORKSPACE/Image-A05-MT7921U.gz"
+          cp "$KERNEL_IMAGE" "$GITHUB_WORKSPACE/Image-A05-Fabrica.gz"
 
       - name: Subir Artifact (Kernel Image.gz listo)
         uses: actions/upload-artifact@v4
         with:
-          name: Image-A05-MT7921U-gz
-          path: Image-A05-MT7921U.gz
+          name: Image-A05-Fabrica-gz
+          path: Image-A05-Fabrica.gz
