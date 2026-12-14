@@ -1,4 +1,4 @@
-name: Compilar Kernel Samsung A05 (Fabrica)
+name: Compilar Kernel Samsung A05 (Sin Bloqueo de Firmas)
 
 on:
   workflow_dispatch:
@@ -15,29 +15,25 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential bc bison flex libssl-dev libncurses-dev zip unzip git lld llvm libelf-dev wget kmod cpio perl python3 python-is-python3 clang
 
-      - name: Compilar Kernel 6.6 (Configuracion de Fabrica Limpia)
+      - name: Compilar Kernel 6.6 (Compatible con vendor_boot stock)
         run: |
           cd kernel-6.6
-
           rm -rf drivers/kernelsu || true
-          if [ -f "drivers/Kconfig" ]; then
-            sed -i '/kernelsu/d' drivers/Kconfig || true
-          fi
-
+          [ -f "drivers/Kconfig" ] && sed -i '/kernelsu/d' drivers/Kconfig || true
           make mrproper || true
-          rm -rf out
-          mkdir -p out
-
+          rm -rf out && mkdir -p out
           touch .scmversion
 
-          # Copiar la configuración exacta extraída de tu teléfono
           cp "$GITHUB_WORKSPACE/config_fabrica" out/.config
 
-          # Limpiar claves privadas de Samsung y mantener versión exacta
+          # Mantener versión exacta y permitir módulos stock de vendor_boot sin firma
           {
             echo "CONFIG_LOCALVERSION=\"-android15-8-abA055MUBUGDZB2-4k\""
             echo "CONFIG_LOCALVERSION_AUTO=n"
             echo "CONFIG_MODVERSIONS=n"
+            echo "CONFIG_MODULE_SIG=n"
+            echo "CONFIG_MODULE_SIG_FORCE=n"
+            echo "CONFIG_MODULE_SIG_ALL=n"
             echo "CONFIG_SYSTEM_TRUSTED_KEYS=\"\""
             echo "CONFIG_SYSTEM_REVOCATION_KEYS=\"\""
             echo "CONFIG_MODULE_SIG_KEY=\"\""
@@ -49,17 +45,12 @@ jobs:
       - name: Empaquetar Image-A05-Fabrica-gz.zip
         run: |
           KERNEL_IMAGE=$(find "$GITHUB_WORKSPACE/kernel-6.6/out" -name "Image.gz" | head -n 1)
-          if [ -z "$KERNEL_IMAGE" ]; then
-            echo "Error: No se encontró Image.gz"
-            exit 1
-          fi
-
           mkdir -p "$GITHUB_WORKSPACE/pack_zip"
           cp "$KERNEL_IMAGE" "$GITHUB_WORKSPACE/pack_zip/Image.gz"
           cd "$GITHUB_WORKSPACE/pack_zip"
           zip -9 "$GITHUB_WORKSPACE/Image-A05-Fabrica-gz.zip" Image.gz
 
-      - name: Subir Artifact (Image-A05-Fabrica-gz.zip)
+      - name: Subir Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Image-A05-Fabrica-gz
