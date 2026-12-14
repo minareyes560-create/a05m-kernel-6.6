@@ -13,7 +13,7 @@ jobs:
       - name: Instalar dependencias y Clang
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential bc bison flex libssl-dev libncurses-dev zip unzip git lld llvm libelf-dev wget kmod cpio perl python3 python-is-python3 clang jq curl
+          sudo apt-get install -y build-essential bc bison flex libssl-dev libncurses-dev zip unzip git lld llvm libelf-dev wget kmod cpio perl python3 python-is-python3 clang
 
       - name: Compilar Kernel 6.6 (Configuracion de Fabrica Limpia)
         run: |
@@ -30,8 +30,10 @@ jobs:
 
           touch .scmversion
 
+          # Copiar la configuración exacta extraída de tu teléfono
           cp "$GITHUB_WORKSPACE/config_fabrica" out/.config
 
+          # Limpiar claves privadas de Samsung y mantener versión exacta
           {
             echo "CONFIG_LOCALVERSION=\"-android15-8-abA055MUBUGDZB2-4k\""
             echo "CONFIG_LOCALVERSION_AUTO=n"
@@ -45,6 +47,8 @@ jobs:
           make O=out ARCH=arm64 CC=clang LLVM=1 LLVM_IAS=1 KCFLAGS="-Wno-error" Image.gz -j$(nproc)
 
       - name: Empaquetar boot.img (33.55 MB) y ZIP AnyKernel3
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           KERNEL_IMAGE=$(find "$GITHUB_WORKSPACE" -name "Image.gz" -not -path "*/AnyKernel3/*" | head -n 1)
           if [ -z "$KERNEL_IMAGE" ]; then
@@ -60,8 +64,7 @@ jobs:
           # 2. Empaquetar boot-A05-Listo.img si boot_gd2_limpio.img está en el repo
           if [ -f "$GITHUB_WORKSPACE/boot_gd2_limpio.img" ]; then
             mkdir -p "$GITHUB_WORKSPACE/repack" && cd "$GITHUB_WORKSPACE/repack"
-            MAGISK_URL=$(curl -s https://github.com | jq -r '.assets[] | select(.name | endswith(".apk")) | .browser_download_url' | head -n 1)
-            wget -q "$MAGISK_URL" -O magisk.apk
+            gh release download v28.1 -R topjohnwu/Magisk -p "*.apk" -O magisk.apk
             unzip -p magisk.apk "lib/x86_64/libmagiskboot.so" > magiskboot
             chmod +x magiskboot
 
